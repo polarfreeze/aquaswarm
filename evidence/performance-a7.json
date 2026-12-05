@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-02T22:26:06.811Z",
+  "browser": "Chromium 145.0.7632.6 (headless, GPU via ANGLE)",
+  "renderer": "ANGLE (Intel, Intel(R) Arc(TM) Graphics (0x00007D55) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "os": "win32 10.0.26200",
+  "cpu": "Intel(R) Core(TM) Ultra 5 125H",
+  "viewport": "1920 × 1080",
+  "build": "vite production build (npm run build)",
+  "note": "Headless rAF is not vsync-capped; a visible browser tab is limited to the display refresh rate. Simulation is fixed-step 60 Hz with at most 4 steps and a 12 ms step budget per frame; when overloaded, simulated time slows (see simulatedPerRealSecond).",
+  "obstacles": 5,
+  "steadyState100FishObstacleCourse": {
+    "seconds": 299.993,
+    "frames": 35982,
+    "meanFps": 119.94279866530219,
+    "p95FrameMs": 8.400000000023283,
+    "worstFrameMs": 66.69999999998254,
+    "simulatedPerRealSecond": 1.0000788907298583,
+    "fish": 100,
+    "states": {
+      "cruise": 21,
+      "feed": 18,
+      "flee": 61
+    }
+  },
+  "observationTools100Fish": {
+    "seconds": 60.001899999999964,
+    "frames": 7167,
+    "meanFps": 119.44621753644475,
+    "p95FrameMs": 8.400000000023283,
+    "worstFrameMs": 274.9000000000233,
+    "simulatedPerRealSecond": 0.996912875535813,
+    "fish": 100,
+    "states": {
+      "cruise": 70,
+      "feed": 0,
+      "flee": 30
+    },
+    "selected": true
+  },
+  "stressTest": [
+    {
+      "count": 100,
+      "fps": 120.02898813298053,
+      "stepMs": 0.4340909073750178,
+      "realtime": 0.9964670712926654
+    },
+    {
+      "count": 250,
+      "fps": 120.02355179129363,
+      "stepMs": 1.2992424260486255,
+      "realtime": 0.9964219393994156
+    },
+    {
+      "count": 500,
+      "fps": 120.0235517912968,
+      "stepMs": 3.10530303012241,
+      "realtime": 0.996421939399467
+    },
+    {
+      "count": 1000,
+      "fps": 111.4231361536377,
+      "stepMs": 8.984848483042283,
+      "realtime": 0.9964670712927445
+    },
+    {
+      "count": 1500,
+      "fps": 49.44042428873156,
+      "stepMs": 16.978181818940424,
+      "realtime": 0.8240070714789003
+    },
+    {
+      "count": 2000,
+      "fps": 36.09945399575775,
+      "stepMs": 23.56000000163913,
+      "realtime": 0.6016575665959722
+    }
+  ],
+  "stressSummary": "At least 30 FPS up to 2000 fish on this device. Population restored to 100.",
+  "crowding2000FishOnePellet": {
+    "seconds": 5.023699999999954,
+    "frames": 208,
+    "meanFps": 41.40374624280947,
+    "p95FrameMs": 33.29999999998836,
+    "worstFrameMs": 41.699999999953434,
+    "simulatedPerRealSecond": 0.6933800452521384,
+    "fish": 2000,
+    "states": {
+      "cruise": 1161,
+      "feed": 768,
+      "flee": 71
+    }
+  },
+  "errors": []
+}

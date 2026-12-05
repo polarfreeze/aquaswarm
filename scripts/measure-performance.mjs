@@ -1,7 +1,7 @@
 // Measures the production build in Chromium on this machine's GPU (D3D11 via ANGLE when available):
-// 5-minute steady state at 100 fish in the obstacle course, 1 minute more with the observation tools
+// 5-minute steady state at 100 fish with the default obstacles, 1 minute more with the observation tools
 // on (inspected fish, sensing rings, follow camera), the in-app stress test (in the same tank) and a
-// 2000-fish crowding worst case. Writes evidence/performance-a6.json (earlier files kept as a record).
+// 2000-fish crowding worst case. Writes evidence/performance-a7.json (earlier files kept as a record).
 // Headless frames are not vsync-capped, so FPS can exceed 60.
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
@@ -88,7 +88,7 @@ try {
 
   await mkdir('evidence', { recursive: true });
   const obstacles = await page.evaluate(() => window.aquaswarmSnapshot().obstacles.length);
-  await writeFile('evidence/performance-a6.json', JSON.stringify({ date: new Date().toISOString(),
+  await writeFile('evidence/performance-a7.json', JSON.stringify({ date: new Date().toISOString(),
     browser: `Chromium ${browser.version()} (headless, GPU via ANGLE)`, renderer, os: `${os.platform()} ${os.release()}`,
     cpu: os.cpus()[0].model, viewport: '1920 × 1080', build: 'vite production build (npm run build)',
     note: 'Headless rAF is not vsync-capped; a visible browser tab is limited to the display refresh rate. Simulation is fixed-step 60 Hz with at most 4 steps and a 12 ms step budget per frame; when overloaded, simulated time slows (see simulatedPerRealSecond).',

@@ -74,6 +74,7 @@ h1 { font-size: clamp(22px, 2.3vw, 33px); font-weight: 600; line-height: 1.1; le
 .hud strong small { font-size: 12px; font-weight: 400; color: var(--muted); }
 #hud-time.urgent { color: var(--danger); }
 .hud-meals { min-width: 190px; }
+.hud-meals-hint { margin: 4px 0 0; color: #4d6c60; font-size: 10px; }
 .meter { height: 7px; margin-top: 5px; border-radius: 4px; background: #d3e0d6; overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; background: #3f9e4f; transition: width .3s; }
 
@@ -97,6 +98,14 @@ h1 { font-size: clamp(22px, 2.3vw, 33px); font-weight: 600; line-height: 1.1; le
 .inspector dt { color: var(--muted); }
 .inspector dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .inspector p { margin: 0; font-size: 10px; line-height: 1.45; color: var(--muted); }
+.inspector-key { margin-top: 7px; color: var(--muted); font-size: 10px; }
+.inspector-key summary { cursor: pointer; font-weight: 600; }
+.inspector-key ul { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; list-style: none; }
+.inspector-key li { display: flex; align-items: center; gap: 6px; }
+.inspector-key li > span { width: 11px; height: 11px; flex: 0 0 11px; }
+.key-perception { border: 1px dashed #1d6f8a; border-radius: 50%; }
+.key-separation { border: 1px solid #1d6f8a; border-radius: 50%; background: #1d6f8a28; }
+.key-velocity { color: var(--fish-state-color); line-height: 11px; }
 
 /* Readouts */
 .readouts { position: absolute; left: 22px; right: 22px; bottom: 15px; display: grid; grid-template-columns: repeat(3, minmax(0, .8fr)) minmax(0, 1.6fr); gap: 12px; padding-top: 12px; border-top: 1px solid #c4d7cb; }
@@ -224,6 +233,7 @@ footer { height: 34px; padding: 0 26px; display: flex; align-items: center; just
   .toolbar button, .view-tools button { padding: 7px 8px; }
   :is(#clear-food, #clear-obstacles, .tool-option) { font-size: 0; gap: 0; }
   :is(#clear-food, #clear-obstacles, .tool-option) svg { width: 16px; height: 16px; }
+  .toolbar [data-tool="inspect"] span { margin-inline-start: 4px; font-size: 11px; }
 }
 @media (max-width: 1050px) {
   main { grid-template-columns: minmax(0, 1fr) 290px; }
@@ -268,4 +278,5 @@ footer { height: 34px; padding: 0 26px; display: flex; align-items: center; just
 @media (max-width: 560px) {
   .modes { grid-template-columns: 1fr; }
   .screen-title { letter-spacing: -1px; }
+  .toolbar button { padding-inline: 6px; }
 }

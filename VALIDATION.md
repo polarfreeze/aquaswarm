@@ -1,5 +1,59 @@
 # Validation
 
+## Assignment 7 verification
+
+Candidate measurements from 2026-11-02, before the final interface changes. Same laptop as below (Windows 11, Intel Core Ultra 5 125H, Intel Arc graphics, Node 22.19.0, Chromium 145 with GPU via ANGLE/D3D11), on mains power. The final A7 revision uses the published A6 environment behaviour and keeps its simulation step.
+
+### Final acceptance checks from the plan
+
+| Plan check | Result |
+| --- | --- |
+| Feed, predator, obstacles, rule controls, observation, pause, restart and presets all work; repeated switching does not break the scene | The final browser suite covers the released A6 environment and the four A7 interface changes. Candidate soak: 60 switches without errors. |
+| No lasting visible penetration with the six walls and a few simple obstacles; no jitter or flinging from the correction | A5 obstacle table below (deepest overlap 0 in all five situations) |
+| Default scene runs 10 minutes: no crash, NaN, lasting freeze or object leak | Soak run below |
+| No big jump after switching back from another tab | 5 s stall: 0.067 s of simulated time (soak run) |
+| 100 fish at 30 FPS or more most of the time on the presentation laptop | 119.9 FPS mean over five minutes in the candidate on headless Intel Arc. The A2 goal is 60 FPS and the minimum is a 30 FPS mean. A headed run on the presentation device remains pending. |
+| Fresh clone installs, builds and runs from the README | `git clone` of the published branch into an empty folder, then `npm ci`, `npm test`, `npm run build` (below) |
+| Rule comparison and speed–animation link recorded with a fixed seed | `evidence/rule-comparison-a3.json`, A6 preset figures, `tests/animation.test.js` |
+
+### Soak run (`evidence/soak-a7.json`, `npm run soak`)
+
+Production build, 1600 × 1000. Feed + predator scenario with a pellet every 20 s, sampled each minute.
+
+| Sample | Simulated time | Finite / inside | Heap | Geometries / textures / programs |
+| --- | ---: | --- | ---: | --- |
+| Start | 0 s | yes / yes | 7.9 MB | 14 / 1 / 8 |
+| Minutes 1–10 | 60.0–600.4 s at 60–602 s wall time | yes / yes every minute | 7.0–13.3 MB, no trend | 15 / 1 / 8 every minute |
+| After 10, 35, 60 switches | — | yes / yes | 9.4, 17.8, 12.6 MB | 21 / 1 / 11 each time |
+| After a 5 s stall | +0.067 s | yes / yes | 12.8 MB | 21 / 1 / 11 |
+
+The switches cycle through all five scenarios, rule presets, placing a boulder, inspect and follow, Clear rocks, and every 20th switch the menu and the feeding challenge. The first run showed one console error per load, a 404 for `/favicon.ico`; the page now has an inline icon and the run has no errors.
+
+### Performance (`evidence/performance-a7.json`)
+
+| Run | Mean FPS | p95 frame | Worst frame | Real time |
+| --- | ---: | ---: | ---: | ---: |
+| Obstacle course, 100 fish, 5 min | 119.9 | 8.4 ms | 66.7 ms | 100% |
+| Same, with inspected fish, rings and follow camera, 1 min | 119.4 | 8.4 ms | 274.9 ms | 99.7% |
+
+The worst observation frame is the first selection, when the browser compiles the overlay's shaders (8 → 11 programs).
+
+| Fish | Stress test FPS (perf run) | Three repeats | Sim ms / step |
+| ---: | ---: | ---: | ---: |
+| 100–500 | 120 | 119–120 | 0.4–3.1 |
+| 1000 | 111.4 | 113.7–119.6 | 8.7–9.1 |
+| 1500 | 49.4 | 46.7–48.5 | 17.0–18.0 |
+| 2000 | 36.1 | 34.3–36.2 | 23.6–25.3 |
+
+2000 fish crowding one pellet: 41.4 FPS at 0.69× real time. Headless frames are capped at 120 FPS here, not by the display.
+
+The spread I reported in A6 (45–100 FPS at 1000 fish) came from my repeat script, not the battery. It launched Playwright's default headless shell, while `npm run perf` launches the full Chromium build. On mains the headless shell still gave 44–51 FPS at 1000 fish and a 13.6–16.8 ms step, against 8.7–9.1 ms here. The repeats above use the same browser mode as `npm run perf`.
+
+### Fresh clone
+
+I cloned the published branch (the `aquaswarm/` folder on its own, as on GitHub) into an empty folder and followed the README: `npm ci`, `npm test` (49/49), `npm run build` (passes). `npm run preview` then served the app; it opened in Chromium and started the lab with no console errors or failed requests.
+
+
 ## Assignment 6 release candidate (v0.6.0)
 
 Date: 2026-11-02. Same laptop as below (Windows 11, Intel Core Ultra 5 125H, Intel Arc graphics, Node 22.19.0, Chromium 145 headless with GPU via ANGLE/D3D11), running on battery.

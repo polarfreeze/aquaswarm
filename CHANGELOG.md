@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.0.0 · Assignment 7 final build
+
+- Kept the released A6 default obstacle layout and the independent Environment controls.
+- Added desktop and touch guidance for Inspect, clarified when Meals Eaten increases, and tied the inspector legend to the overlay symbols and Separation control.
+- Manual Boids changes are labelled Custom and survive restarts and Explore scenario changes. Named presets still apply their own configuration. Challenge always starts with defaults.
+- Fixed the missing favicon and added the soak test and renderer resource counters.
+- Updated the demo recorder to show a complete challenge before the Explore technical breakdown. Kept the A6 Pages build at `/v0.6/`.
+- Preserved the candidate measurements and added browser assertions for the A7 interface changes.
+
 ## v0.6.0 · Assignment 6 release candidate (2026-11-20)
 
 Live: https://polarfreeze.github.io/aquaswarm/v0.6/ · previous releases: https://polarfreeze.github.io/aquaswarm/v0.5/, https://polarfreeze.github.io/aquaswarm/v0.4/ and https://polarfreeze.github.io/aquaswarm/v0.3/

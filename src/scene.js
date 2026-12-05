@@ -404,7 +404,8 @@ export function createScene(container) {
     },
     getInfo() {
       const { x, y, z } = controls.target;
-      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, target: { x, y, z } };
+      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, target: { x, y, z },
+        geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? 0 };
     },
     dispose() {
       resizeObserver.disconnect(); controls.dispose();

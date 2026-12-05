@@ -21,8 +21,9 @@ const TOOLS = {
   boulder: ['Boulder', 'B', 'Click the sand to place a boulder.'],
   column: ['Coral', 'O', 'Click the sand to place a coral column.'],
   remove: ['Remove', 'X', 'Click a boulder or coral column to remove it.'],
-  inspect: ['Inspect', 'I', 'Click a fish to inspect it. V follows it, Esc clears the selection.'],
+  inspect: ['Inspect', 'I', 'Click a fish to inspect it, or tap on a touchscreen.'],
 };
+const EXPLORE_HINT = 'Select Inspect, then click or tap a fish. Click or tap the water with Food to feed.';
 const OBSTACLE_TOOLS = ['boulder', 'column', 'remove'];
 // Rule comparisons: each preset restarts the current scenario from the same seed,
 // so the difference on screen comes from the rules alone.
@@ -76,7 +77,8 @@ document.querySelector('#app').innerHTML = `
       <div class="hud" id="hud" hidden aria-label="Challenge progress">
         <div><span>TIME LEFT</span><strong id="hud-time">1:30</strong></div>
         <div class="hud-meals"><span>MEALS EATEN</span><strong id="hud-meals">0.0 <small>/ ${CHALLENGE.meals}</small></strong>
-          <div class="meter" role="progressbar" aria-label="Meals eaten" aria-valuemin="0" aria-valuemax="${CHALLENGE.meals}" aria-valuenow="0" id="hud-meter"><i id="hud-fill"></i></div></div>
+          <div class="meter" role="progressbar" aria-label="Meals eaten" aria-valuemin="0" aria-valuemax="${CHALLENGE.meals}" aria-valuenow="0" id="hud-meter"><i id="hud-fill"></i></div>
+          <p class="hud-meals-hint">Counts up when fish eat.</p></div>
       </div>
       <div id="aquarium"><div id="loading" role="status">Preparing the aquarium…</div></div>
       <div id="fish-tag" class="fish-tag" hidden></div>
@@ -208,7 +210,7 @@ try {
   throw error;
 }
 
-const ui = { swim: true, colorByState: true, ranges: false, stress: null, stressResults: [], tool: 'food', selected: null, follow: false, preset: 'default', obstaclesEnabled: true, obstacleLayout: DEFAULT_OBSTACLES.map(o => [...o]) };
+const ui = { swim: true, colorByState: true, ranges: false, stress: null, stressResults: [], tool: 'food', selected: null, follow: false, preset: 'default', customRules: null, obstaclesEnabled: true, obstacleLayout: DEFAULT_OBSTACLES.map(o => [...o]) };
 scene.setColorMode('state');
 // Game loop: 'menu' (start screen) → 'active' (explore or challenge) → 'ended' (results).
 const game = { phase: 'menu', mode: null, scenario: null, result: null, session: null, best: loadBest() };
@@ -240,7 +242,16 @@ function syncControls() {
     button.disabled = !ui.obstaclesEnabled && OBSTACLE_TOOLS.includes(button.dataset.tool);
   }
   $('#environment-obstacles').checked = ui.obstaclesEnabled;
-  for (const button of document.querySelectorAll('[data-preset]')) button.classList.toggle('selected', button.dataset.preset === ui.preset);
+  for (const button of document.querySelectorAll('[data-preset]')) {
+    const selected = button.dataset.preset === ui.preset;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  const presetDetail = $('#preset-detail');
+  const activeDescription = ui.preset === 'custom'
+    ? 'Custom · Uses your rule settings when you restart or change scenarios.'
+    : PRESETS[ui.preset][1];
+  if (presetDetail.textContent !== activeDescription) presetDetail.textContent = activeDescription;
   $('#pause').textContent = simulation.paused ? 'Resume' : 'Pause';
   $('#status').classList.toggle('paused', simulation.paused);
   const predator = Boolean(simulation.predator), challenge = game.mode === 'challenge';
@@ -281,10 +292,17 @@ function restart(keepObstacles = false) {
   applyPreset();
   document.querySelectorAll('.scenario').forEach(b => b.classList.remove('selected'));
 }
-// Applies the selected rule preset to the freshly reset simulation.
+// Restores the Explore rules to the freshly reset simulation.
 // The challenge always plays with the default rules.
 function applyPreset() {
   if (game.mode === 'challenge') return;
+  if (ui.preset === 'custom') {
+    for (const rule of RULES) {
+      simulation.setWeight(rule, ui.customRules.weights[rule]);
+      simulation.setEnabled(rule, ui.customRules.enabled[rule]);
+    }
+    return;
+  }
   const { off = [], weights = {} } = PRESETS[ui.preset][2];
   for (const rule of RULES) {
     simulation.setWeight(rule, weights[rule] ?? DEFAULT_WEIGHTS[rule]);
@@ -293,10 +311,16 @@ function applyPreset() {
 }
 function choosePreset(id) {
   ui.preset = id;
-  $('#preset-detail').textContent = PRESETS[id][1];
+  ui.customRules = null;
   const scenario = game.scenario;
   if (scenario) runScenario(scenario); else { restart(true); game.session = newSession(); syncControls(); }
   toast(`${PRESETS[id][0]}: restarted from seed ${CONFIG.seed}`);
+}
+
+function keepCustomRules() {
+  ui.preset = 'custom';
+  ui.customRules = { weights: { ...simulation.weights }, enabled: { ...simulation.enabled } };
+  syncControls();
 }
 
 // Selection: the inspected fish gets a perception sphere, heading arrow and state tag in the scene,
@@ -313,7 +337,15 @@ function select(id) {
     <div class="inspector-head"><strong>Fish #${id}</strong>
       <button id="follow-fish" class="follow" aria-pressed="false" title="Camera follows this fish (V)">Follow</button>
       <button id="close-inspector" aria-label="Clear selection" title="Clear selection (Esc)">×</button></div>
-    <div id="inspector-body"></div>`;
+    <div id="inspector-body"></div>
+    <details class="inspector-key"${matchMedia('(max-width: 800px)').matches ? '' : ' open'}>
+      <summary>Overlay legend</summary>
+      <ul>
+        <li><span class="key-perception" aria-hidden="true"></span>Perception sphere (${CONFIG.perception} u)</li>
+        <li><span class="key-separation" aria-hidden="true"></span>Personal space (Separation, ${CONFIG.separationRadius} u)</li>
+        <li><span class="key-velocity" aria-hidden="true">➜</span>Velocity arrow</li>
+      </ul>
+    </details>`;
   $('#follow-fish').addEventListener('click', () => setFollow(!ui.follow));
   $('#close-inspector').addEventListener('click', () => select(null));
   setFollow(ui.follow);
@@ -428,7 +460,7 @@ function showMenu() {
     <p class="screen-lede">One hundred fish follow three local rules. Feed them, frighten them, and watch a school emerge.</p>
     <div class="modes">
       <button class="mode" id="start-explore"><strong>Explore the lab</strong>
-        <span>Switch Boids rules, run behaviour scenarios, release the predator and stress-test up to 2000 fish. No time limit.</span><em>Start exploring →</em></button>
+        <span>Run behaviour scenarios, compare Boids rules, or inspect a fish. No time limit.</span><em>Start exploring →</em></button>
       <button class="mode" id="start-challenge"><strong>Feeding challenge</strong>
         <span>Feed the school ${CHALLENGE.meals} meals in ${CHALLENGE.seconds} s while a predator hunts. Fish that flee stop eating.</span><em>Start challenge → <small>${best}</small></em></button>
     </div>
@@ -469,7 +501,9 @@ function applyMode() {
   $('#menu').hidden = game.mode === null;
   $('#eyebrow').textContent = challenge ? 'FEEDING CHALLENGE · BEAT THE CLOCK' : 'BOIDS · STATE MACHINE · PROCEDURAL SWIMMING';
   $('#headline').textContent = challenge ? 'Feed the school. Dodge the hunter.' : 'Feed them. Frighten them.';
-  $('#tool-hint').textContent = challenge ? 'Drop food near the school, behind rocks and away from the predator.' : `${TOOLS[ui.tool][2]} Drag to orbit, scroll to zoom.`;
+  $('#tool-hint').textContent = challenge
+    ? 'Drop food near the school, behind rocks and away from the predator.'
+    : ui.tool === 'food' ? EXPLORE_HINT : `${TOOLS[ui.tool][2]} Drag to orbit, scroll to zoom.`;
   for (const panel of document.querySelectorAll('.panel')) panel.hidden = true;
   if (challenge) $('#panel-challenge').hidden = false;
   else selectTab(tabs.find(tab => tab.getAttribute('aria-selected') === 'true') ?? tabs[0]);
@@ -539,8 +573,8 @@ function checkGame() {
 
 // ---- Wiring ----------------------------------------------------------------------------------
 for (const rule of RULES) {
-  $(`#${rule}-weight`).addEventListener('input', event => { simulation.setWeight(rule, Number(event.target.value)); syncControls(); });
-  $(`#${rule}-enabled`).addEventListener('change', event => { simulation.setEnabled(rule, event.target.checked); syncControls(); });
+  $(`#${rule}-weight`).addEventListener('input', event => { simulation.setWeight(rule, Number(event.target.value)); keepCustomRules(); });
+  $(`#${rule}-enabled`).addEventListener('change', event => { simulation.setEnabled(rule, event.target.checked); keepCustomRules(); });
 }
 $('#collisions').addEventListener('change', event => { simulation.setCollisions(event.target.checked); syncControls(); });
 $('#avoidance').addEventListener('change', event => { simulation.setAvoidance(event.target.checked); syncControls(); });
@@ -682,6 +716,7 @@ function updateInspector() {
   if (!info) { select(null); return; }
   const distance = value => value === null ? '—' : `${value.toFixed(1)} u`;
   const predator = info.predatorDistance === null ? '—' : `${info.predatorDistance.toFixed(1)} u${info.hidden ? ' · hidden by a rock' : ''}`;
+  $('#inspector').style.setProperty('--fish-state-color', STATE_COLORS[info.state]);
   $('#inspector-body').innerHTML = `
     <span class="state-chip" style="--c:${STATE_COLORS[info.state]}">${STATE_LABEL[info.state]} · ${info.stateTime.toFixed(1)} s</span>
     <p class="state-hint">${STATE_HINT[info.state]}</p>
@@ -691,8 +726,7 @@ function updateInspector() {
       <dt>Nearest food</dt><dd>${distance(info.foodDistance)}</dd>
       <dt>Predator</dt><dd>${predator}</dd>
       <dt>Nearest rock</dt><dd>${distance(info.obstacleDistance)}</dd>
-    </dl>
-    <p>Wire sphere: perception (${CONFIG.perception} u). Inner sphere: personal space (${CONFIG.separationRadius} u). Arrow: velocity.</p>`;
+    </dl>`;
 }
 // The state tag floats above the selected fish in screen space.
 function updateFishTag() {

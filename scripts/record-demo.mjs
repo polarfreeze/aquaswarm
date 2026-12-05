@@ -1,13 +1,13 @@
-// Records the backup demo video (about 3 minutes) from the production build in Chromium on this
+// Records the final demo video (2 to 4 minutes) from the production build in Chromium on this
 // machine's GPU, following the final demo route. Text captions are overlaid on the page, so the
-// video needs no voiceover. Output: evidence/assignment-6-demo.webm, plus .srt captions and a
+// video needs no voiceover. Output: evidence/assignment-7-demo.webm, plus .srt captions and a
 // chapter list. Run `npm run build` first. Screen capture costs frames, so FPS in the video is
-// lower than in evidence/performance-a6.json.
+// lower than in evidence/performance-a7.json.
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile, rm } from 'node:fs/promises';
 
-const NAME = 'assignment-6-demo', PORT = 4177, URL = `http://127.0.0.1:${PORT}/?test`, SIZE = { width: 1440, height: 900 };
+const NAME = 'assignment-7-demo', PORT = 4177, URL = `http://127.0.0.1:${PORT}/?test`, SIZE = { width: 1440, height: 900 };
 await mkdir('evidence', { recursive: true });
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', windowsHide: true });
 let browser;
@@ -22,8 +22,6 @@ try {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto(URL);
   await page.waitForFunction(() => window.aquaswarmSnapshot?.().game.phase === 'menu');
-  await page.getByRole('button', { name: /Explore the lab/ }).click();
-  await page.waitForFunction(() => window.aquaswarmSnapshot?.().time > 0.5);
   await page.addStyleTag({ content: `
     #demo-caption { position: absolute; left: 24px; bottom: 132px; z-index: 20; max-width: 560px; pointer-events: none;
       padding: 12px 16px; background: rgba(250, 251, 247, .94); border-left: 4px solid #174c40; border-radius: 4px;
@@ -68,11 +66,43 @@ try {
   const centre = fish => { const n = fish.length; return fish.reduce((a, b) => ({ x: a.x + b.x / n, y: a.y + b.y / n, z: a.z + b.z / n }), { x: 0, y: 0, z: 0 }); };
 
   // 1. Title
-  await card(`<h2>AquaSwarm</h2><p>Assignment 6 · Release candidate</p>
-    <p>Dongquan Yang (dy303) · CS 549 AI for Visual Computing</p>
+  await card(`<h2>AquaSwarm</h2><p>Version 1.0 · Final build</p>
+    <p>CS 549 AI for Visual Computing</p>
     <p style="opacity:.75">Real-time capture of the production build · Chromium · WebGL (Three.js)</p>`, 5);
 
-  // 2. Cruise and swimming
+  await wait(3);
+  await page.getByRole('button', { name: /Feeding challenge/ }).click();
+  await caption('Feeding challenge',
+    'Eleven meals in 90 seconds. Drop food near the school and use rocks for cover from the predator.');
+  const deadline = Date.now() + 120000;
+  let lastDrop = -4;
+  let s = await snap();
+  while (s.game.phase === 'active' && Date.now() < deadline) {
+    if (s.time - lastDrop >= 4) {
+      lastDrop = s.time;
+      const c = centre(s.fish);
+      const rock = s.obstacles.reduce((a, b) =>
+        Math.hypot(a.x - c.x, a.z - c.z) < Math.hypot(b.x - c.x, b.z - c.z) ? a : b);
+      const dx = rock.x - s.predator.x, dz = rock.z - s.predator.z;
+      const distance = Math.hypot(dx, dz) || 1;
+      const point = await surface(rock.x + dx / distance * (rock.r + 2.5), rock.z + dz / distance * (rock.r + 2.5));
+      await page.mouse.click(point.x, point.y);
+    }
+    await wait(0.25);
+    s = await snap();
+  }
+  if (s.game.phase !== 'ended' || !['win', 'timeout'].includes(s.game.result)) {
+    throw new Error(`The challenge did not reach a normal result: ${JSON.stringify(s.game)}`);
+  }
+  await caption('Challenge result', s.game.result === 'win'
+    ? 'The school reached the meal target before the timer ran out.'
+    : 'Time ran out before the school reached the meal target. The result shows meals eaten and food dropped.');
+  await wait(6);
+  await page.getByRole('button', { name: 'Main menu' }).click();
+  await page.getByRole('button', { name: /Explore the lab/ }).click();
+  await page.waitForFunction(() => window.aquaswarmSnapshot?.().time > 0.5);
+
+  // Cruise and swimming
   await caption('1 · Boids school, 100 fish',
     'Separation, alignment and cohesion, a fixed 60 Hz step and seed 549. Each fish is coloured by its state: amber cruising, green feeding, red fleeing.');
   await wait(7);
@@ -86,7 +116,7 @@ try {
   // 3. Rule comparison
   await tab('Rules');
   await caption('3 · Compare rules',
-    'Presets restart the same seeded scenario with a selected rule configuration. <u>No alignment</u>: the fish lose their shared heading.');
+    'Presets restart from the same seed with one change. <u>No alignment</u>: the fish stay together but lose a shared heading.');
   await page.getByRole('button', { name: 'No alignment' }).click(); await wait(9);
   await caption('3 · Compare rules', '<u>Default school</u> again: headings line up within a few seconds.');
   await page.getByRole('button', { name: 'Default school' }).click(); await wait(7);
@@ -102,7 +132,6 @@ try {
 
   // 5. Obstacles
   await tab('Scenarios');
-  await page.getByRole('button', { name: 'Restore default layout' }).click();
   await page.getByRole('button', { name: /^Feed \+ predator/ }).click();
   await caption('6 · Obstacles',
     'Boulders and coral columns. Fish look ahead and steer around them while cruising, feeding and fleeing; a push-out step keeps bodies from ever entering a rock.');
@@ -112,7 +141,7 @@ try {
 
   // 6. Observation tools
   await page.keyboard.press('KeyI');
-  let s = await snap();
+  s = await snap();
   const fish = s.fish.filter(f => f.state !== 2).reduce((a, b) => (Math.hypot(a.x, a.z) < Math.hypot(b.x, b.z) ? a : b));
   p = await page.evaluate(id => window.aquaswarmProject(id), fish.id);
   await page.mouse.click(p.x, p.y);
@@ -129,33 +158,14 @@ try {
   await caption('8 · Restart', 'R restarts the scenario from the seed and clears the selection.');
   await page.keyboard.press('KeyR'); await wait(4);
 
-  // 7. Challenge
-  await page.locator('#menu').click();
-  await page.getByRole('button', { name: /Feeding challenge/ }).click();
-  await caption('9 · Feeding challenge',
-    'Eleven meals in 90 s while the predator hunts. Here I drop food behind the rock nearest the school, away from the predator.');
-  const until = Date.now() + 26000;
-  let last = 0;
-  while (Date.now() < until) {
-    if (Date.now() - last > 4000) {
-      last = Date.now();
-      s = await snap();
-      if (s.game.phase !== 'active') break;
-      c = centre(s.fish);
-      const o = s.obstacles.reduce((a, b) => (Math.hypot(a.x - c.x, a.z - c.z) < Math.hypot(b.x - c.x, b.z - c.z) ? a : b));
-      const d = Math.hypot(o.x - s.predator.x, o.z - s.predator.z) || 1;
-      p = await surface(o.x + (o.x - s.predator.x) / d * (o.r + 2.5), o.z + (o.z - s.predator.z) / d * (o.r + 2.5));
-      await page.mouse.click(p.x, p.y);
-    }
-    await wait(0.25);
-  }
-
-  // 8. End
   await page.evaluate(() => { document.querySelector('#demo-caption').style.opacity = 0; });
-  await card(`<h2>Release candidate</h2><p>Boids · cruise / feed / flee · procedural swimming · obstacles · feeding challenge · fish inspector</p>
-    <p>Feature freeze from here: fixes, measurements and the final report only</p>`, 6);
+  await card(`<h2>Version 1.0</h2><p>Boids · cruise / feed / flee · procedural swimming · obstacles · feeding challenge · fish inspector</p>
+    <p>Final build · CS 549 AI for Visual Computing</p>`, 6);
   cues.at(-1).end = now();
   const duration = now();
+  if (duration < 118 || duration > 235 || errors.length) {
+    throw new Error(`Invalid capture: ${duration.toFixed(1)} s; errors: ${errors.join('; ')}`);
+  }
   await page.close();
   const video = await page.video().path();
   await context.close();

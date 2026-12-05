@@ -1,6 +1,6 @@
 {
   "name": "aquaswarm",
-  "version": "0.6.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
     "compare:scenarios": "node scripts/compare-scenarios.mjs",
     "perf": "node scripts/measure-performance.mjs",
     "record": "node scripts/record-demo.mjs",
+    "soak": "node scripts/soak-test.mjs",
     "balance": "node scripts/challenge-balance.mjs",
     "compare:obstacles": "node scripts/compare-obstacles.mjs"
   },

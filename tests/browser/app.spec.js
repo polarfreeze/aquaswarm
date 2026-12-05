@@ -53,10 +53,11 @@ test('start menu, live rule controls, pause, resume, restart and camera', async 
   await expect.poll(async () => (await snapshot(page)).swim.phase).not.toEqual(paused.swim.phase);
   await page.getByRole('button', { name: 'Top view', exact: true }).click();
   await expect(page.locator('#top')).toHaveAttribute('aria-pressed', 'true');
+  const edited = await snapshot(page);
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   const reset = await snapshot(page);
-  expect(reset.weights).toEqual({ separation: 2.4, alignment: 1.1, cohesion: 0.55 });
-  expect(Object.values(reset.enabled).every(Boolean)).toBe(true); expect(reset.time).toBeLessThan(0.5);
+  expect(reset).toMatchObject({ preset: 'custom', weights: edited.weights, enabled: edited.enabled });
+  expect(reset.time).toBeLessThan(0.5);
   expect(reset.collisions).toBe(true); await expect(contact).toBeChecked();
   await expect(page.locator('#perspective')).toHaveAttribute('aria-pressed', 'true');
   // Regression: after a mouse click on a button, Space must pause instead of clicking that button again.
@@ -148,6 +149,7 @@ test('feeding challenge: HUD, win screen, best time, play again and time-out los
   expect(s.game).toMatchObject({ phase: 'active', mode: 'challenge' });
   expect(s.predator).not.toBeNull();
   await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.getByText('Counts up when fish eat.')).toBeVisible();
   await expect(page.locator('#tabs')).toBeHidden();
   await expect(page.locator('#predator')).toBeDisabled();
   // The challenge tank has its fixed rocks, and the lab's obstacle tools are hidden.
@@ -321,6 +323,7 @@ test('observation: inspect a fish, follow it, sensing ranges, rule presets, sele
   page.on('pageerror', error => errors.push(error.message));
   await open(page, 'explore');
   // Inspect tool, then a click on a fish selects it: inspector panel and state tag appear.
+  await expect(page.locator('#tool-hint')).toContainText('Select Inspect, then click or tap a fish');
   await page.keyboard.press('KeyI');
   expect((await snapshot(page)).tool).toBe('inspect');
   await expect(page.locator('#tool-hint')).toContainText('Click a fish to inspect it');
@@ -334,6 +337,8 @@ test('observation: inspect a fish, follow it, sensing ranges, rule presets, sele
   await expect(page.locator('#inspector')).toBeVisible();
   await expect(page.locator('#inspector')).toContainText(`Fish #${id}`);
   await expect(page.locator('#inspector')).toContainText('Neighbours');
+  await expect(page.locator('.inspector-key')).toHaveAttribute('open', '');
+  await expect(page.getByText(/Personal space \(Separation/)).toBeVisible();
   await expect(page.locator('#fish-tag')).toContainText(`#${id} Cruising`);
   // A click on empty water selects nothing and says why.
   const corner = await page.evaluate(() => window.aquaswarmProjectPoint(-21, 1, 13));
@@ -380,6 +385,20 @@ test('observation: inspect a fish, follow it, sensing ranges, rule presets, sele
   await expect(page.locator('#preset-detail')).toContainText('drifts apart');
   await page.getByRole('button', { name: 'Restart' }).click();
   expect((await snapshot(page)).enabled.cohesion).toBe(false);
+  await page.getByRole('button', { name: 'No alignment' }).click();
+  await page.locator('label:has(#alignment-enabled)').click();
+  await page.locator('#cohesion-weight').press('ArrowRight');
+  await expect(page.locator('#preset-detail')).toContainText('Custom');
+  await expect(page.getByRole('button', { name: 'No alignment' })).toHaveAttribute('aria-pressed', 'false');
+  const custom = await snapshot(page);
+  expect(custom.enabled.alignment).toBe(true);
+  expect(custom.weights.cohesion).not.toBe(0.55);
+  await page.getByRole('button', { name: 'Restart' }).click();
+  expect(await snapshot(page)).toMatchObject({ preset: 'custom', weights: custom.weights, enabled: custom.enabled });
+  await page.getByRole('tab', { name: 'Scenarios' }).click();
+  await page.getByRole('button', { name: /^Cruise/ }).click();
+  expect(await snapshot(page)).toMatchObject({ preset: 'custom', weights: custom.weights, enabled: custom.enabled });
+  await page.getByRole('tab', { name: 'Rules' }).click();
   await page.getByRole('button', { name: 'Tight school' }).click();
   s = await snapshot(page);
   expect(s.weights).toEqual({ separation: 1.2, alignment: 2, cohesion: 1.6 });
@@ -427,6 +446,20 @@ test('mobile layout: menu and lab fit the viewport and controls are reachable', 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#pause').scrollIntoViewIfNeeded(); await page.locator('#pause').click();
   await expect(page.locator('#pause')).toHaveText('Resume');
+  const inspect = page.getByRole('radio', { name: 'Inspect' });
+  const inspectLabel = inspect.getByText('Inspect', { exact: true });
+  expect(await inspectLabel.evaluate(label => Number.parseFloat(getComputedStyle(label).fontSize))).toBeGreaterThan(0);
+  await inspect.click();
+  await expect(page.locator('#tool-hint')).toContainText('tap on a touchscreen');
+  const { fish } = await snapshot(page);
+  const middle = fish.reduce((a, b) => Math.hypot(a.x, a.z) < Math.hypot(b.x, b.z) ? a : b);
+  const point = await page.evaluate(id => window.aquaswarmProject(id), middle.id);
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator('#inspector')).toBeVisible();
+  await expect(page.getByText(/Personal space \(Separation/)).toBeHidden();
+  await page.getByText('Overlay legend').click();
+  await expect(page.getByText(/Personal space \(Separation/)).toBeVisible();
+  await page.getByRole('button', { name: 'Clear selection' }).click();
   await page.locator('#predator').click();
   expect((await snapshot(page)).predator).not.toBeNull();
 });
